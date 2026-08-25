@@ -34,10 +34,12 @@ export async function generateJson<T>(opts: {
     systemInstruction: opts.systemInstruction,
     generationConfig: {
       responseMimeType: "application/json",
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       responseSchema: opts.responseSchema as any,
     },
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const parts: any[] = [{ text: opts.prompt }];
   if (opts.imageInline) {
     parts.unshift({ inlineData: opts.imageInline });
@@ -47,6 +49,7 @@ export async function generateJson<T>(opts: {
     const result = await model.generateContent(parts);
     const text = result.response.text();
     return JSON.parse(text) as T;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (err: any) {
     if (err instanceof GeminiConfigError) throw err;
     const message = err?.message || "Gemini request failed";

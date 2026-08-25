@@ -48,19 +48,17 @@ missing API key) are all handled explicitly rather than left to crash or render 
 
 ## Tech stack
 
-- **Next.js 13.5 (App Router)**, TypeScript, Tailwind CSS
+- **Next.js 14 (App Router)**, TypeScript, Tailwind CSS
 - **Google Gemini** (`@google/generative-ai`) for the review itself, with `responseMimeType:
   "application/json"` + `responseSchema` to force structured output instead of parsing freeform
   text
 - No database, no auth, no extra HTTP client — Node's built-in `fetch` is used for the GitHub diff
   fetch
 
-> **Node/Next.js version note:** this was built against Node 18.16.0. Next.js 14.x hard-requires
-> Node ≥18.17.0 and refuses to build below that, so this project pins **Next.js 13.5.11** (the
-> latest patched 13.x release, App Router stable, Route Handlers supported) instead of 14, which
-> is the closest compatible version that produces a clean `npm run build` on this machine. On Node
-> ≥18.17 you can safely bump `next` and `eslint-config-next` to a current 14.x release with no
-> code changes required.
+> **Node version note:** Next.js 14.x hard-requires Node ≥18.17.0 locally (it refuses to build
+> below that). If your local Node is older, upgrade it (e.g. via nvm) to run `npm run dev`/`build`
+> here — this has no effect on the deployed app, since Vercel provisions its own, newer Node
+> runtime for the build regardless of your local machine's version.
 
 ## Architecture notes
 
