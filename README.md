@@ -49,7 +49,7 @@ missing API key) are all handled explicitly rather than left to crash or render 
 ## Tech stack
 
 - **Next.js 14 (App Router)**, TypeScript, Tailwind CSS
-- **Google Gemini** (`@google/generative-ai`) for the review itself, with `responseMimeType:
+- **Google Gemini** (`@google/genai`, model `gemini-flash-latest`) for the review itself, with `responseMimeType:
   "application/json"` + `responseSchema` to force structured output instead of parsing freeform
   text
 - No database, no auth, no extra HTTP client — Node's built-in `fetch` is used for the GitHub diff

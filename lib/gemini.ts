@@ -1,8 +1,11 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
-const MODEL_NAME = "gemini-2.5-flash"; // if this model name is rejected by the API/SDK, fall back to "gemini-2.0-flash"
+// "gemini-flash-latest" is an alias Google hot-swaps to the current
+// recommended Flash model, so this doesn't need to be re-pinned by hand
+// every time a specific dated model version gets deprecated/sunset.
+const MODEL_NAME = "gemini-flash-latest";
 
-let client: GoogleGenerativeAI | null = null;
+let client: GoogleGenAI | null = null;
 
 export class GeminiConfigError extends Error {}
 export class GeminiRequestError extends Error {
@@ -18,7 +21,7 @@ function getClient() {
   if (!apiKey) {
     throw new GeminiConfigError("GEMINI_API_KEY is not set");
   }
-  if (!client) client = new GoogleGenerativeAI(apiKey);
+  if (!client) client = new GoogleGenAI({ apiKey });
   return client;
 }
 
@@ -28,32 +31,42 @@ export async function generateJson<T>(opts: {
   imageInline?: { mimeType: string; data: string };
   systemInstruction?: string;
 }): Promise<T> {
-  const genAI = getClient();
-  const model = genAI.getGenerativeModel({
-    model: MODEL_NAME,
-    systemInstruction: opts.systemInstruction,
-    generationConfig: {
-      responseMimeType: "application/json",
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      responseSchema: opts.responseSchema as any,
-    },
-  });
+  const ai = getClient();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const parts: any[] = [{ text: opts.prompt }];
+  const contents: any[] = [{ text: opts.prompt }];
   if (opts.imageInline) {
-    parts.unshift({ inlineData: opts.imageInline });
+    contents.unshift({ inlineData: opts.imageInline });
   }
 
   try {
-    const result = await model.generateContent(parts);
-    const text = result.response.text();
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents,
+      config: {
+        responseMimeType: "application/json",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        responseSchema: opts.responseSchema as any,
+        systemInstruction: opts.systemInstruction,
+      },
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new GeminiRequestError("The AI model returned an empty response. Please try again.", 502);
+    }
     return JSON.parse(text) as T;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (err: any) {
-    if (err instanceof GeminiConfigError) throw err;
+    if (err instanceof GeminiConfigError || err instanceof GeminiRequestError) throw err;
+    // Logged server-side only (Vercel function logs) - never exposed to the client.
+    console.error("Gemini request failed:", err);
     const message = err?.message || "Gemini request failed";
-    if (message.includes("429") || message.toLowerCase().includes("quota")) {
+    if (
+      message.includes("429") ||
+      message.toLowerCase().includes("quota") ||
+      message.toLowerCase().includes("resource_exhausted")
+    ) {
       throw new GeminiRequestError(
         "The demo is getting a lot of traffic right now (free-tier rate limit hit). Please try again in a minute.",
         429

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SchemaType } from "@google/generative-ai";
 import { generateJson, GeminiConfigError, GeminiRequestError } from "@/lib/gemini";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import type { ReviewRequestBody, ReviewResult } from "@/lib/types";
@@ -10,32 +9,32 @@ const MAX_DIFF_BYTES = 30 * 1024; // ~30KB cap to bound token usage
 const PR_URL_PATTERN = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)\/?$/i;
 
 const RESPONSE_SCHEMA = {
-  type: SchemaType.OBJECT,
+  type: "object",
   properties: {
-    summary: { type: SchemaType.STRING },
+    summary: { type: "string" },
     riskLevel: {
-      type: SchemaType.STRING,
+      type: "string",
       enum: ["low", "medium", "high"],
     },
     issues: {
-      type: SchemaType.ARRAY,
+      type: "array",
       items: {
-        type: SchemaType.OBJECT,
+        type: "object",
         properties: {
-          file: { type: SchemaType.STRING },
-          line: { type: SchemaType.INTEGER, nullable: true },
+          file: { type: "string" },
+          line: { type: "integer", nullable: true },
           severity: {
-            type: SchemaType.STRING,
+            type: "string",
             enum: ["bug", "security", "style", "performance"],
           },
-          comment: { type: SchemaType.STRING },
+          comment: { type: "string" },
         },
         required: ["file", "severity", "comment"],
       },
     },
     suggestions: {
-      type: SchemaType.ARRAY,
-      items: { type: SchemaType.STRING },
+      type: "array",
+      items: { type: "string" },
     },
   },
   required: ["summary", "riskLevel", "issues", "suggestions"],
